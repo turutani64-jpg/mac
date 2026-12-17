@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027年 謹賀新年 - 年賀状</title>
+
+  <!-- Tailwind CSS（CDN版） -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Vue.js 3（CDN版） -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+  <!-- 和風・上品な日本語フォント（Google Fonts） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* 基本フォント設定 */
+    body {
+      font-family: 'Shippori Mincho', serif;
+      margin: 0;
+      overflow: hidden; /* 雪やアニメーションでスクロールバーが出ないようにする */
+    }
+
+    /* 背景：濃紺からスカイブルーへのグラデーション */
+    .bg-winter-sky {
+      background: linear-gradient(180deg, #0b193d 0%, #163a70 40%, #3b82b6 75%, #87ceeb 100%);
+    }
+
+    /* 初日の出のアニメーション（富士山の後ろから昇る） */
+    @keyframes sunrise {
+      0% {
+        transform: translate(-50%, 60px) scale(0.85);
+        opacity: 0.4;
+      }
+      100% {
+        transform: translate(-50%, -95px) scale(1.05);
+        opacity: 1;
+      }
+    }
+    .animate-sunrise {
+      animation: sunrise 6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 初日の出の後光がゆっくり回転・明滅するアニメーション */
+    @keyframes glow-pulse {
+      0%, 100% {
+        transform: translate(-50%, -95px) scale(1);
+        opacity: 0.5;
+      }
+      50% {
+        transform: translate(-50%, -95px) scale(1.25);
+        opacity: 0.8;
+      }
+    }
+    .animate-sun-glow {
+      animation: glow-pulse 4s ease-in-out infinite;
+    }
+
+    /* 羊のジャンプアニメーション（1匹目） */
+    @keyframes sheep-jump-1 {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      25% {
+        transform: translateY(-28px) rotate(-6deg);
+      }
+      50% {
+        transform: translateY(0) rotate(0deg);
+      }
+      75% {
+        transform: translateY(-18px) rotate(4deg);
+      }
+    }
+    .animate-sheep-1 {
+      animation: sheep-jump-1 2.2s ease-in-out infinite;
+    }
+
+    /* 羊のジャンプアニメーション（2匹目：タイミングをずらして自然に） */
+    @keyframes sheep-jump-2 {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg) scaleX(-1);
+      }
+      30% {
+        transform: translateY(-34px) rotate(7deg) scaleX(-1);
+      }
+      60% {
+        transform: translateY(0) rotate(0deg) scaleX(-1);
+      }
+      85% {
+        transform: translateY(-14px) rotate(-4deg) scaleX(-1);
+      }
+    }
+    .animate-sheep-2 {
+      animation: sheep-jump-2 2.6s ease-in-out 0.5s infinite;
+    }
+
+    /* 煙突から出る煙のふわふわアニメーション */
+    @keyframes smoke {
+      0% {
+        transform: translateY(0) scale(0.6);
+        opacity: 0.7;
+      }
+      100% {
+        transform: translate(18px, -45px) scale(1.6);
+        opacity: 0;
+      }
+    }
+    .animate-smoke-1 {
+      animation: smoke 3s ease-out infinite;
+    }
+    .animate-smoke-2 {
+      animation: smoke 3s ease-out 1.5s infinite;
+    }
+
+    /* 謹賀新年の文字がふわっと現れるアニメーション */
+    @keyframes fade-in-up {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-title {
+      animation: fade-in-up 1.5s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-winter-sky text-white min-h-screen relative">
+
+  <!-- Vue.js マウント対象 -->
+  <div id="app" class="relative w-full h-screen flex flex-col justify-between items-center overflow-hidden">
+
+    <!-- ① JavaScript（Canvas）で描く柔らかい雪のレイヤー -->
+    <canvas id="snow-canvas" class="fixed inset-0 pointer-events-none z-30"></canvas>
+
+    <!-- ② ヘッダー：新年の挨拶テキスト -->
+    <header class="relative z-20 text-center pt-10 sm:pt-14 px-4 animate-title">
+      <p class="text-sm sm:text-base tracking-[0.4em] text-sky-100 drop-shadow mb-2">
+        {{ yearText }}
+      </p>
+      <h1 class="text-5xl sm:text-7xl font-extrabold tracking-[0.2em] text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)]">
+        {{ title }}
+      </h1>
+      <p class="mt-4 text-sm sm:text-lg text-sky-50 leading-relaxed max-w-xl mx-auto drop-shadow">
+        {{ message }}
+      </p>
+    </header>
+
+    <!-- ③ メイン操作ボタン（初日の出のリプレイ・メッセージ切替） -->
+    <div class="relative z-40 mt-2 flex gap-3">
+      <button
+        @click="replaySunrise"
+        class="px-4 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/40 text-xs sm:text-sm tracking-wider transition"
+      >
+        初日の出をもう一度見る
+      </button>
+      <button
+        @click="toggleSnow"
+        class="px-4 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/40 text-xs sm:text-sm tracking-wider transition"
+      >
+        {{ isSnowing ? '雪を止める' : '雪を降らせる' }}
+      </button>
+    </div>
+
+    <!-- ④ 風景レイヤー：初日の出・富士山・高原の家・跳ねる羊二匹 -->
+    <div class="relative w-full h-[55vh] sm:h-[60vh] mt-auto pointer-events-none">
+
+      <!-- 初日の出（keyを変えることでリプレイ可能） -->
+      <div :key="sunriseKey" class="absolute left-1/2 bottom-[38%] sm:bottom-[42%] z-0">
+        <!-- 太陽の後光 -->
+        <div class="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-gradient-to-tr from-orange-400/50 via-yellow-200/60 to-transparent blur-2xl animate-sun-glow"></div>
+        <!-- 太陽本体 -->
+        <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-yellow-100 via-amber-300 to-red-500 shadow-[0_0_60px_rgba(255,180,80,0.9)] animate-sunrise"></div>
+      </div>
+
+      <!-- 富士山（SVGでシャープに描画） -->
+      <svg
+        class="absolute bottom-[18%] sm:bottom-[20%] left-1/2 -translate-x-1/2 w-[110%] max-w-4xl h-auto z-10"
+        viewBox="0 0 800 320"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <!-- 富士山の山体 -->
+        <path d="M50 320 C190 270, 290 150, 350 40 L450 40 C510 150, 610 270, 750 320 Z" fill="#1e3a5f"/>
+        <!-- 富士山の雪化粧（山頂） -->
+        <path d="M350 40 L450 40 C465 70, 480 95, 495 115 C475 108, 460 125, 442 118 C425 110, 415 130, 400 120 C385 130, 375 110, 358 118 C340 125, 325 108, 305 115 C320 95, 335 70, 350 40 Z" fill="#f0f9ff"/>
+        <!-- 朝日を浴びる左側のハイライト -->
+        <path d="M350 40 L400 40 L400 120 C385 130, 375 110, 358 118 C340 125, 325 108, 305 115 C320 95, 335 70, 350 40 Z" fill="#ffffff" fill-opacity="0.45"/>
+      </svg>
+
+      <!-- 手前の高原の雪丘 -->
+      <svg
+        class="absolute bottom-0 left-0 w-full h-36 sm:h-48 z-20"
+        viewBox="0 0 1200 200"
+        preserveAspectRatio="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <!-- 奥の丘 -->
+        <path d="M0 90 Q350 20 750 95 T1200 70 L1200 200 L0 200 Z" fill="#c7e4f5"/>
+        <!-- 手前の丘 -->
+        <path d="M0 115 Q400 165 800 105 T1200 130 L1200 200 L0 200 Z" fill="#f0f7fc"/>
+      </svg>
+
+      <!-- 高原の家（左寄りに配置） -->
+      <div class="absolute bottom-[13%] sm:bottom-[16%] left-[10%] sm:left-[18%] z-20 w-28 sm:w-36">
+        <svg viewBox="0 0 160 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 煙突の煙（アニメーション付き） -->
+          <circle cx="112" cy="30" r="8" fill="#ffffff" class="animate-smoke-1"/>
+          <circle cx="112" cy="30" r="6" fill="#e2e8f0" class="animate-smoke-2"/>
+          <!-- 煙突 -->
+          <rect x="103" y="34" width="16" height="32" fill="#475569" rx="2"/>
+          <!-- 屋根の積雪 -->
+          <path d="M12 72 L80 22 L148 72 Z" fill="#f8fafc"/>
+          <!-- 屋根本体 -->
+          <path d="M18 76 L80 30 L142 76 L132 76 L80 38 L28 76 Z" fill="#7c2d12"/>
+          <!-- 家の壁 -->
+          <rect x="30" y="72" width="100" height="62" fill="#fef3c7" rx="2"/>
+          <!-- ドア -->
+          <rect x="68" y="96" width="24" height="38" fill="#78350f" rx="2"/>
+          <circle cx="86" cy="116" r="2" fill="#fcd34d"/>
+          <!-- 左の窓（温かい明かり） -->
+          <rect x="40" y="88" width="18" height="18" fill="#fbbf24" rx="2" stroke="#78350f" stroke-width="2"/>
+          <!-- 右の窓（温かい明かり） -->
+          <rect x="102" y="88" width="18" height="18" fill="#fbbf24" rx="2" stroke="#78350f" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <!-- 跳ねる羊（1匹目：中央やや右） -->
+      <div class="absolute bottom-[11%] sm:bottom-[14%] right-[28%] sm:right-[30%] z-20 w-16 sm:w-20 animate-sheep-1">
+        <svg viewBox="0 0 100 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 足 -->
+          <rect x="30" y="54" width="6" height="18" rx="3" fill="#334155"/>
+          <rect x="44" y="56" width="6" height="16" rx="3" fill="#334155"/>
+          <rect x="62" y="54" width="6" height="18" rx="3" fill="#334155"/>
+          <!-- もこもこの体 -->
+          <circle cx="38" cy="40" r="18" fill="#ffffff"/>
+          <circle cx="56" cy="36" r="20" fill="#ffffff"/>
+          <circle cx="72" cy="42" r="16" fill="#ffffff"/>
+          <circle cx="50" cy="48" r="18" fill="#f1f5f9"/>
+          <!-- 顔 -->
+          <ellipse cx="22" cy="36" rx="12" ry="10" fill="#475569"/>
+          <!-- 耳 -->
+          <ellipse cx="28" cy="28" rx="6" ry="4" transform="rotate(-20 28 28)" fill="#334155"/>
+          <!-- 目 -->
+          <circle cx="18" cy="35" r="2" fill="#ffffff"/>
+          <!-- 頭の毛 -->
+          <circle cx="25" cy="27" r="6" fill="#ffffff"/>
+        </svg>
+      </div>
+
+      <!-- 跳ねる羊（2匹目：右側・1匹目と向き合うように反転） -->
+      <div class="absolute bottom-[13%] sm:bottom-[17%] right-[10%] sm:right-[14%] z-20 w-14 sm:w-18 animate-sheep-2">
+        <svg viewBox="0 0 100 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 足 -->
+          <rect x="30" y="54" width="6" height="18" rx="3" fill="#334155"/>
+          <rect x="44" y="56" width="6" height="16" rx="3" fill="#334155"/>
+          <rect x="62" y="54" width="6" height="18" rx="3" fill="#334155"/>
+          <!-- もこもこの体 -->
+          <circle cx="38" cy="40" r="18" fill="#fffaf0"/>
+          <circle cx="56" cy="36" r="20" fill="#fffaf0"/>
+          <circle cx="72" cy="42" r="16" fill="#fffaf0"/>
+          <circle cx="50" cy="48" r="18" fill="#f1f5f9"/>
+          <!-- 顔 -->
+          <ellipse cx="22" cy="36" rx="12" ry="10" fill="#64748b"/>
+          <!-- 耳 -->
+          <ellipse cx="28" cy="28" rx="6" ry="4" transform="rotate(-20 28 28)" fill="#475569"/>
+          <!-- 目 -->
+          <circle cx="18" cy="35" r="2" fill="#ffffff"/>
+          <!-- 頭の毛 -->
+          <circle cx="25" cy="27" r="6" fill="#fffaf0"/>
+        </svg>
+      </div>
+
+    </div>
+
+    <!-- ⑤ フッター（差出人・コピーライト） -->
+    <footer class="relative z-20 pb-3 text-xs text-slate-600 font-semibold tracking-widest">
+      © 2027 {{ sender }}
+    </footer>
+
+  </div>
+
+  <!-- Vue.js アプリ & 雪アニメーションのJavaScript -->
+  <script>
+    const { createApp, ref, onMounted } = Vue;
+
+    createApp({
+      setup() {
+        // 表示するテキストデータ（ここを書き換えるだけで年賀状を編集できます）
+        const yearText = ref('令和九年 元旦（丁未・2027）');
+        const title = ref('謹賀新年');
+        const message = ref('旧年中は大変お世話になりました。本年も変わらぬご厚誼のほど、よろしくお願い申し上げます。');
+        const sender = ref('山田 太郎');
+
+        // 初日の出アニメーションをリプレイするためのキー
+        const sunriseKey = ref(0);
+        const replaySunrise = () => {
+          sunriseKey.value++;
+        };
+
+        // 雪のON/OFF切り替え
+        const isSnowing = ref(true);
+        const toggleSnow = () => {
+          isSnowing.value = !isSnowing.value;
+        };
+
+        // マウント後にCanvasで柔らかい雪を降らせる処理を開始
+        onMounted(() => {
+          const canvas = document.getElementById('snow-canvas');
+          const ctx = canvas.getContext('2d');
+
+          // 画面サイズに合わせてCanvasをリサイズ
+          const resizeCanvas = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+          };
+          resizeCanvas();
+          window.addEventListener('resize', resizeCanvas);
+
+          // 雪の粒を生成（65個）
+          const snowCount = 65;
+          const snowflakes = Array.from({ length: snowCount }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 3.5 + 1.5, // 雪の大きさ
+            speedY: Math.random() * 0.8 + 0.4, // 落ちる速さ（ゆっくり柔らかく）
+            speedX: Math.random() * 0.6 - 0.3, // 横への揺れ
+            opacity: Math.random() * 0.6 + 0.3 // 透明度
+          }));
+
+          // 毎フレーム雪を描画するアニメーションループ
+          const drawSnow = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (isSnowing.value) {
+              snowflakes.forEach(flake => {
+                // 柔らかい光沢を出すためのラジアルグラデーション
+                const grad = ctx.createRadialGradient(
+                  flake.x, flake.y, 0,
+                  flake.x, flake.y, flake.radius
+                );
+                grad.addColorStop(0, `rgba(255, 255, 255, ${flake.opacity})`);
+                grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+                ctx.beginPath();
+                ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // 位置の更新（サイン波でふわっと左右に揺らす）
+                flake.y += flake.speedY;
+                flake.x += flake.speedX + Math.sin(flake.y * 0.015) * 0.35;
+
+                // 画面の下まで行ったら上から再出現
+                if (flake.y > canvas.height + flake.radius) {
+                  flake.y = -flake.radius;
+                  flake.x = Math.random() * canvas.width;
+                }
+                if (flake.x > canvas.width) flake.x = 0;
+                if (flake.x < 0) flake.x = canvas.width;
+              });
+            }
+
+            requestAnimationFrame(drawSnow);
+          };
+
+          drawSnow();
+        });
+
+        return {
+          yearText,
+          title,
+          message,
+          sender,
+          sunriseKey,
+          replaySunrise,
+          isSnowing,
+          toggleSnow
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
